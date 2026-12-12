@@ -22,10 +22,11 @@ import java.util.List;
 import java.util.Set;
 
 public class MainActivity extends Activity {
-    private static final int INK = Color.rgb(27, 45, 59);
-    private static final int MUTED = Color.rgb(112, 131, 143);
-    private static final int TEAL = Color.rgb(8, 127, 140);
-    private static final int PALE = Color.rgb(241, 247, 248);
+    private static final int INK = Color.rgb(25, 48, 56);
+    private static final int MUTED = Color.rgb(117, 137, 141);
+    private static final int TEAL = Color.rgb(19, 125, 112);
+    private static final int PALE = Color.rgb(245, 248, 246);
+    private static final int MINT = Color.rgb(226, 242, 235);
     private static final String PREFS = "carepoint_data";
 
     private LinearLayout root;
@@ -37,7 +38,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().setStatusBarColor(Color.rgb(7, 94, 104));
+        getWindow().setStatusBarColor(Color.rgb(20, 61, 59));
         getWindow().setNavigationBarColor(Color.WHITE);
         loadData();
         render();
@@ -82,19 +83,24 @@ public class MainActivity extends Activity {
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPadding(dp(20), dp(12), dp(20), dp(12));
-        top.setBackgroundColor(Color.WHITE);
-        TextView brand = text("✚  CarePoint", 20, TEAL, true);
+        top.setBackgroundColor(PALE);
+        TextView mark = text("✚", 17, Color.WHITE, true);
+        mark.setGravity(Gravity.CENTER);
+        mark.setBackground(round(TEAL, dp(13)));
+        top.addView(mark, new LinearLayout.LayoutParams(dp(38), dp(38)));
+        TextView brand = text("carepoint", 19, INK, true);
+        brand.setPadding(dp(10), 0, 0, 0);
         top.addView(brand, new LinearLayout.LayoutParams(0, dp(44), 1));
-        TextView initials = text("AM", 14, TEAL, true);
-        initials.setGravity(Gravity.CENTER);
-        initials.setBackground(circle(Color.rgb(219, 241, 241)));
-        top.addView(initials, new LinearLayout.LayoutParams(dp(42), dp(42)));
+        TextView notification = text("•••", 15, INK, true);
+        notification.setGravity(Gravity.CENTER);
+        notification.setBackground(circle(Color.WHITE));
+        top.addView(notification, new LinearLayout.LayoutParams(dp(42), dp(42)));
         root.addView(top);
 
         ScrollView scroll = new ScrollView(this);
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(18), dp(20), dp(18), dp(20));
+        content.setPadding(dp(18), dp(12), dp(18), dp(20));
         scroll.addView(content);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
@@ -105,7 +111,8 @@ public class MainActivity extends Activity {
 
         LinearLayout nav = new LinearLayout(this);
         nav.setBackgroundColor(Color.WHITE);
-        nav.setElevation(dp(8));
+        nav.setElevation(dp(10));
+        nav.setPadding(dp(8), dp(7), dp(8), dp(7));
         String[] pages = {"Dashboard", "Patients", "Appointments", "Records"};
         String[] icons = {"⌂", "♙", "▦", "▤"};
         for (int i = 0; i < pages.length; i++) {
@@ -113,11 +120,13 @@ public class MainActivity extends Activity {
             LinearLayout item = new LinearLayout(this);
             item.setOrientation(LinearLayout.VERTICAL);
             item.setGravity(Gravity.CENTER);
-            TextView icon = text(icons[i], 20, page.equals(currentPage) ? TEAL : MUTED, true);
-            TextView label = text(page, 10, page.equals(currentPage) ? TEAL : MUTED, true);
+            boolean selected = page.equals(currentPage);
+            TextView icon = text(icons[i], 18, selected ? TEAL : MUTED, true);
+            TextView label = text(page, 10, selected ? TEAL : MUTED, true);
             item.addView(icon);
             item.addView(label);
-            item.setPadding(0, dp(8), 0, dp(8));
+            item.setPadding(0, dp(7), 0, dp(7));
+            if (selected) item.setBackground(round(MINT, dp(14)));
             item.setOnClickListener(v -> {
                 currentPage = page;
                 render();
@@ -128,65 +137,104 @@ public class MainActivity extends Activity {
     }
 
     private void showDashboard() {
-        addText("Good morning, Dr. Amol", 23, INK, true, 0, 4);
-        addText("Here’s your hospital at a glance.", 14, MUTED, false, 0, 18);
+        dashboardHero();
+        addText("Today at a glance", 18, INK, true, 0, 12);
 
         LinearLayout stats = new LinearLayout(this);
         stats.setOrientation(LinearLayout.HORIZONTAL);
-        stats.addView(statCard("Patients", String.valueOf(patients.size()), "Registered", TEAL),
-                new LinearLayout.LayoutParams(0, dp(112), 1));
+        stats.addView(statCard("Patients", String.valueOf(patients.size()), "In your care", TEAL),
+                new LinearLayout.LayoutParams(0, dp(118), 1));
         View gap = new View(this);
-        stats.addView(gap, new LinearLayout.LayoutParams(dp(10), 1));
-        stats.addView(statCard("Appointments", String.valueOf(appointments.size()), "Today", Color.rgb(120, 91, 190)),
-                new LinearLayout.LayoutParams(0, dp(112), 1));
-        content.addView(stats);
+        stats.addView(gap, new LinearLayout.LayoutParams(dp(12), 1));
+        stats.addView(statCard("Appointments", String.valueOf(appointments.size()), "Scheduled today", Color.rgb(107, 103, 176)),
+                new LinearLayout.LayoutParams(0, dp(118), 1));
+        addContentCard(stats);
 
         LinearLayout secondStats = new LinearLayout(this);
         secondStats.setOrientation(LinearLayout.HORIZONTAL);
-        secondStats.setPadding(0, dp(10), 0, dp(20));
-        secondStats.addView(statCard("Available beds", "18", "of 24 beds", Color.rgb(44, 153, 111)),
-                new LinearLayout.LayoutParams(0, dp(112), 1));
+        secondStats.setPadding(0, 0, 0, dp(22));
+        secondStats.addView(statCard("Available beds", "18", "6 currently occupied", Color.rgb(44, 144, 105)),
+                new LinearLayout.LayoutParams(0, dp(118), 1));
         View gap2 = new View(this);
-        secondStats.addView(gap2, new LinearLayout.LayoutParams(dp(10), 1));
-        secondStats.addView(statCard("Staff on duty", "12", "Across 4 units", Color.rgb(218, 144, 48)),
-                new LinearLayout.LayoutParams(0, dp(112), 1));
-        content.addView(secondStats);
+        secondStats.addView(gap2, new LinearLayout.LayoutParams(dp(12), 1));
+        secondStats.addView(statCard("Care team", "12", "Across 4 units", Color.rgb(211, 142, 59)),
+                new LinearLayout.LayoutParams(0, dp(118), 1));
+        addContentCard(secondStats);
 
-        sectionHeading("Today’s appointments", "See all", v -> {
+        sectionHeading("Upcoming visits", "View schedule", v -> {
             currentPage = "Appointments";
             render();
         });
         for (int i = 0; i < Math.min(3, appointments.size()); i++) appointmentCard(appointments.get(i));
 
-        sectionHeading("Recent patients", "View all", v -> {
+        sectionHeading("Recently seen", "All patients", v -> {
             currentPage = "Patients";
             render();
         });
         for (int i = 0; i < Math.min(3, patients.size()); i++) patientCard(patients.get(i));
     }
 
+    private void dashboardHero() {
+        LinearLayout hero = new LinearLayout(this);
+        hero.setOrientation(LinearLayout.VERTICAL);
+        hero.setPadding(dp(20), dp(20), dp(20), dp(18));
+        hero.setBackground(round(Color.rgb(24, 66, 62), dp(22)));
+
+        addTo(hero, text("YOUR HOSPITAL AT A GLANCE", 10,
+                Color.rgb(183, 221, 207), true));
+
+        TextView title = text("Good morning,\nDr. Amol", 25, Color.WHITE, true);
+        title.setPadding(0, dp(10), 0, dp(5));
+        addTo(hero, title);
+        addTo(hero, text("Your team is ready for today’s care.", 13,
+                Color.rgb(215, 233, 225), false));
+
+        LinearLayout actions = new LinearLayout(this);
+        actions.setGravity(Gravity.CENTER_VERTICAL);
+        actions.setPadding(0, dp(18), 0, 0);
+        Button action = new Button(this);
+        action.setText("＋  New appointment");
+        action.setTextColor(Color.rgb(23, 67, 61));
+        action.setAllCaps(false);
+        action.setTextSize(13);
+        action.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        action.setMinHeight(dp(42));
+        action.setPadding(dp(12), 0, dp(12), 0);
+        action.setBackground(round(Color.rgb(221, 244, 231), dp(12)));
+        action.setOnClickListener(v -> showAddAppointmentDialog());
+        actions.addView(action, new LinearLayout.LayoutParams(-2, dp(42)));
+        TextView availability = text("●  All units open", 11, Color.WHITE, true);
+        availability.setPadding(dp(12), 0, 0, 0);
+        actions.addView(availability);
+        addTo(hero, actions);
+
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.bottomMargin = dp(22);
+        content.addView(hero, params);
+    }
+
     private void showPatients() {
-        pageHeader("Patients", "Patient directory and visit details");
-        primaryButton("+  Add patient", v -> showAddPatientDialog());
+        pageHeader("Patients", "Your patient directory");
+        primaryButton("+   Register patient", v -> showAddPatientDialog());
         addText(patients.size() + " patients", 14, MUTED, true, 0, 10);
         for (String patient : patients) patientCard(patient);
         if (patients.isEmpty()) emptyState("No patients yet", "Add a patient to get started.");
     }
 
     private void showAppointments() {
-        pageHeader("Appointments", "Today’s schedule");
-        primaryButton("+  New appointment", v -> showAddAppointmentDialog());
+        pageHeader("Appointments", "Manage your daily schedule");
+        primaryButton("+   Book appointment", v -> showAddAppointmentDialog());
         addText(appointments.size() + " scheduled today", 14, MUTED, true, 0, 10);
         for (String appointment : appointments) appointmentCard(appointment);
         if (appointments.isEmpty()) emptyState("No appointments", "New bookings will appear here.");
     }
 
     private void showRecords() {
-        pageHeader("Hospital overview", "Quick operational snapshot");
-        addText("Capacity", 17, INK, true, 0, 8);
-        infoCard("🛏", "Inpatient beds", "18 available · 6 occupied");
-        infoCard("🩺", "Departments", "Emergency, Cardiology, Pediatrics, General");
-        infoCard("👩‍⚕️", "Staff on duty", "12 clinicians and care staff");
+        pageHeader("Hospital overview", "A quick view of your operations");
+        addText("Departments & capacity", 17, INK, true, 0, 10);
+        infoCard("▦", "Inpatient beds", "18 available · 6 occupied");
+        infoCard("✚", "Departments", "Emergency, Cardiology, Pediatrics, General");
+        infoCard("♙", "Care team on duty", "12 clinicians and care staff");
         addText("CarePoint stores this demo data on this device only.", 13, MUTED, false, 0, 18);
     }
 
@@ -203,18 +251,24 @@ public class MainActivity extends Activity {
         TextView link = text(action, 13, TEAL, true);
         link.setOnClickListener(listener);
         row.addView(link);
-        row.setPadding(0, dp(4), 0, dp(10));
+        row.setPadding(0, dp(2), 0, dp(11));
         content.addView(row);
     }
 
     private View statCard(String title, String number, String caption, int accent) {
         LinearLayout card = card();
-        card.setPadding(dp(14), dp(12), dp(12), dp(10));
-        addTo(card, text(title, 12, MUTED, true));
-        TextView value = text(number, 25, accent, true);
-        value.setPadding(0, dp(5), 0, 0);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(14), dp(13), dp(12), dp(11));
+        addTo(card, text(title, 11, MUTED, true));
+        TextView value = text(number, 26, INK, true);
+        value.setPadding(0, dp(4), 0, 0);
         card.addView(value);
-        addTo(card, text(caption, 11, MUTED, false));
+        addTo(card, text(caption, 10, MUTED, false));
+        View accentBar = new View(this);
+        accentBar.setBackground(round(accent, dp(3)));
+        LinearLayout.LayoutParams accentParams = new LinearLayout.LayoutParams(dp(30), dp(4));
+        accentParams.topMargin = dp(9);
+        card.addView(accentBar, accentParams);
         return card;
     }
 
@@ -353,7 +407,7 @@ public class MainActivity extends Activity {
         button.setAllCaps(false);
         button.setTextSize(15);
         button.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        button.setBackground(round(TEAL, dp(12)));
+        button.setBackground(round(Color.rgb(24, 66, 62), dp(14)));
         button.setOnClickListener(action);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, dp(50));
         params.bottomMargin = dp(18);
@@ -363,8 +417,8 @@ public class MainActivity extends Activity {
     private LinearLayout card() {
         LinearLayout layout = new LinearLayout(this);
         layout.setPadding(dp(14), dp(12), dp(14), dp(12));
-        layout.setBackground(round(Color.WHITE, dp(16)));
-        layout.setElevation(dp(2));
+        layout.setBackground(round(Color.WHITE, dp(18)));
+        layout.setElevation(dp(1));
         return layout;
     }
 

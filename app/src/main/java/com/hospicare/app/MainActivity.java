@@ -751,8 +751,10 @@ public class MainActivity extends Activity {
         if (transactions.isEmpty()) {
             emptyState("No transactions yet", "Record a patient deposit or refund to begin.");
         }
+        for (String transaction : transactions) paymentCard(transaction);
+    }
 
-        private void showTariffs() {
+    private void showTariffs() {
             content.removeAllViews();
             TextView back = text("←  All modules", 13, TEAL, true);
             back.setOnClickListener(v -> showModules());
@@ -887,8 +889,6 @@ public class MainActivity extends Activity {
                         showTariffs();
                     }).show();
         }
-        for (String transaction : transactions) paymentCard(transaction);
-    }
 
     private Button actionButton(String label, Runnable action) {
         Button button = new Button(this);

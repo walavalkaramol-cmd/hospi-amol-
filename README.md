@@ -14,6 +14,9 @@ A lightweight Android hospital-information-system demo built with native Java vi
 - Pharmacy/medical inventory
 - Clinical notes and operation-theatre schedules
 - Emergency, billing, and operational overview
+- Local patient deposit/refund ledger with per-patient refund limits (no live payment processing)
+- Separate cash, insurance, and CGHS tariff tabs with editable service rates
+- Hospital letterhead for composing, saving, and previewing letters
 - Responsive mobile layout with bottom navigation
 - Navy, hospital-blue, and teal interface theme with pale-blue work cards
 
@@ -24,6 +27,10 @@ not be used to store real patient health information.
 The local demo sign-in is `admin` / `demo123`. It is only a UI gate, not secure
 authentication. Bed and patient data are stored on the device and are not shared
 between users or hospital locations.
+
+Tariff lists are local configuration only. Enter rates from the current approved
+insurance contracts and CGHS schedule; the app does not supply or verify official
+government rates.
 
 ## Build
 

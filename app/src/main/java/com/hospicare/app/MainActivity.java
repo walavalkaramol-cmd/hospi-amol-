@@ -24,6 +24,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 
 public class MainActivity extends Activity {
     private static final int NAVY = Color.rgb(8, 54, 100);
@@ -40,13 +45,15 @@ public class MainActivity extends Activity {
     private LinearLayout content;
     private String currentPage = "Dashboard";
     private String selectedBedType = "IPD";
+    private String selectedTariffCategory = "Cash";
     private final List<String> patients = new ArrayList<>();
     private final List<String> appointments = new ArrayList<>();
     private final Map<String, List<String>> moduleRecords = new LinkedHashMap<>();
     private final Map<String, List<String>> beds = new LinkedHashMap<>();
     private final String[] modules = {
             "OPD", "IPD", "Emergency", "Radiology CT/MRI", "Investigations",
-            "Pharmacy", "Clinical", "Operation Theatre", "HR", "Billing"
+            "Pharmacy", "Clinical", "Operation Theatre", "HR", "Billing",
+            "Payments", "Tariff Management", "Letterhead"
     };
 
     @Override
@@ -205,6 +212,10 @@ public class MainActivity extends Activity {
                 return new ArrayList<>(Arrays.asList("OT-1|Noah Williams|11:30 AM"));
             case "HR":
                 return new ArrayList<>(Arrays.asList("Dr. Sarah Chen|Doctor|On duty"));
+            case "Payments":
+            case "Tariff Management":
+            case "Letterhead":
+                return new ArrayList<>();
             default:
                 return new ArrayList<>(Arrays.asList("INV-1001|Maya Johnson|Pending"));
         }
@@ -354,14 +365,22 @@ public class MainActivity extends Activity {
 
         LinearLayout quickRow2 = new LinearLayout(this);
         quickRow2.setPadding(0, dp(10), 0, dp(18));
-        quickRow2.addView(quickAccessCard("Billing & insurance", "₹", () -> openModule("Billing")),
+        quickRow2.addView(quickAccessCard("Payments & refunds", "₹", () -> openModule("Payments")),
                 new LinearLayout.LayoutParams(0, dp(96), 1));
         quickRow2.addView(space(), new LinearLayout.LayoutParams(dp(10), 1));
-        quickRow2.addView(quickAccessCard("Reports & analytics", "▥", () -> {
-            currentPage = "Modules";
-            render();
-        }), new LinearLayout.LayoutParams(0, dp(96), 1));
+        quickRow2.addView(quickAccessCard("Letterhead & letters", "✉",
+                () -> openModule("Letterhead")),
+                new LinearLayout.LayoutParams(0, dp(96), 1));
         content.addView(quickRow2);
+
+        LinearLayout quickRow3 = new LinearLayout(this);
+        quickRow3.setPadding(0, dp(10), 0, dp(18));
+        quickRow3.addView(quickAccessCard("Tariff management", "₹", () -> openModule("Tariff Management")),
+                new LinearLayout.LayoutParams(0, dp(96), 1));
+        quickRow3.addView(space(), new LinearLayout.LayoutParams(dp(10), 1));
+        quickRow3.addView(quickAccessCard("Billing", "▤", () -> openModule("Billing")),
+                new LinearLayout.LayoutParams(0, dp(96), 1));
+        content.addView(quickRow3);
 
         sectionHeading("Department worklists", "View all", v -> {
             currentPage = "Modules";
@@ -642,6 +661,18 @@ public class MainActivity extends Activity {
     }
 
     private void showModule(String module) {
+        if ("Payments".equals(module)) {
+            showPayments();
+            return;
+        }
+        if ("Letterhead".equals(module)) {
+            showLetterhead();
+            return;
+        }
+        if ("Tariff Management".equals(module)) {
+            showTariffs();
+            return;
+        }
         content.removeAllViews();
         TextView back = text("←  All modules", 13, TEAL, true);
         back.setOnClickListener(v -> showModules());
@@ -660,6 +691,434 @@ public class MainActivity extends Activity {
             if (fields.length > 2) card.addView(text(fields[2], 12, TEAL, true));
             addContentCard(card);
         }
+    }
+
+    private void showPayments() {
+        content.removeAllViews();
+        TextView back = text("←  All modules", 13, TEAL, true);
+        back.setOnClickListener(v -> showModules());
+        content.addView(back);
+        pageHeader("Payments", "Patient deposits, refunds, and transaction history");
+
+        BigDecimal deposits = paymentTotal("Deposit", null);
+        BigDecimal refunds = paymentTotal("Refund", null);
+        BigDecimal net = deposits.subtract(refunds);
+        LinearLayout summary = new LinearLayout(this);
+        summary.setOrientation(LinearLayout.VERTICAL);
+        summary.addView(statCard("Deposits received", money(deposits), "Recorded locally",
+                Color.rgb(36, 140, 101)), new LinearLayout.LayoutParams(-1, dp(108)));
+        View gap = space();
+        LinearLayout.LayoutParams gapParams = new LinearLayout.LayoutParams(-1, dp(8));
+        summary.addView(gap, gapParams);
+        LinearLayout totals = new LinearLayout(this);
+        totals.addView(statCard("Refunds", money(refunds), "Recorded locally",
+                Color.rgb(186, 92, 48)), new LinearLayout.LayoutParams(0, dp(108), 1));
+        totals.addView(space(), new LinearLayout.LayoutParams(dp(10), 1));
+        totals.addView(statCard("Net balance", money(net), "Deposits less refunds",
+                BLUE), new LinearLayout.LayoutParams(0, dp(108), 1));
+        summary.addView(totals);
+        LinearLayout.LayoutParams summaryParams = new LinearLayout.LayoutParams(-1, -2);
+        summaryParams.bottomMargin = dp(16);
+        content.addView(summary, summaryParams);
+
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.addView(actionButton("+  Record deposit", () -> showPaymentDialog("Deposit")),
+                new LinearLayout.LayoutParams(0, dp(50), 1));
+        actions.addView(space(), new LinearLayout.LayoutParams(dp(10), 1));
+        actions.addView(actionButton("↩  Process refund", () -> showPaymentDialog("Refund")),
+                new LinearLayout.LayoutParams(0, dp(50), 1));
+        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(-1, -2);
+        actionParams.bottomMargin = dp(16);
+        content.addView(actions, actionParams);
+
+        LinearLayout notice = card();
+        notice.setBackground(round(Color.rgb(255, 247, 225), dp(12)));
+        notice.addView(text("Demo ledger only. No money is transferred and no payment provider is connected.",
+                12, Color.rgb(120, 83, 24), false));
+        addContentCard(notice);
+
+        sectionHeading("Transaction history", String.valueOf(moduleRecords.get("Payments").size()),
+                v -> showPayments());
+        List<String> transactions = new ArrayList<>(moduleRecords.get("Payments"));
+        Collections.sort(transactions, (left, right) -> {
+            String[] leftFields = left.split("\\|", -1);
+            String[] rightFields = right.split("\\|", -1);
+            String leftDate = leftFields.length > 5 ? leftFields[5] : "";
+            String rightDate = rightFields.length > 5 ? rightFields[5] : "";
+            return rightDate.compareTo(leftDate);
+        });
+        if (transactions.isEmpty()) {
+            emptyState("No transactions yet", "Record a patient deposit or refund to begin.");
+        }
+
+        private void showTariffs() {
+            content.removeAllViews();
+            TextView back = text("←  All modules", 13, TEAL, true);
+            back.setOnClickListener(v -> showModules());
+            content.addView(back);
+            pageHeader("Tariff management", "Maintain service rates by payer category");
+
+            LinearLayout tabs = new LinearLayout(this);
+            tabs.setOrientation(LinearLayout.HORIZONTAL);
+            tabs.setBackground(round(PALE_BLUE, dp(14)));
+            tabs.setPadding(dp(4), dp(4), dp(4), dp(4));
+            addTariffTab(tabs, "Cash");
+            addTariffTab(tabs, "Insurance");
+            addTariffTab(tabs, "CGHS");
+            LinearLayout.LayoutParams tabParams = new LinearLayout.LayoutParams(-1, dp(48));
+            tabParams.bottomMargin = dp(14);
+            content.addView(tabs, tabParams);
+
+            if ("CGHS".equals(selectedTariffCategory)) {
+                LinearLayout notice = card();
+                notice.setBackground(round(Color.rgb(255, 247, 225), dp(12)));
+                notice.addView(text("Enter rates from your current approved CGHS schedule. Rates may vary by city, hospital category, and notification; sample rates are not preloaded.",
+                        12, Color.rgb(120, 83, 24), false));
+                addContentCard(notice);
+            }
+
+            List<String> tariffs = tariffRecords(selectedTariffCategory);
+            primaryButton("+  Add " + selectedTariffCategory + " tariff",
+                    v -> showTariffDialog(selectedTariffCategory, null));
+            sectionHeading(selectedTariffCategory + " service rates", String.valueOf(tariffs.size()),
+                    v -> showTariffs());
+            if (tariffs.isEmpty()) {
+                emptyState("No " + selectedTariffCategory.toLowerCase(Locale.ROOT) + " rates yet",
+                        "Add a service and its approved rate to start the tariff list.");
+            }
+            for (String record : tariffs) tariffCard(record);
+        }
+
+        private void addTariffTab(LinearLayout tabs, String category) {
+            TextView tab = text(category, 13,
+                    selectedTariffCategory.equals(category) ? Color.WHITE : MUTED, true);
+            tab.setGravity(Gravity.CENTER);
+            tab.setBackground(round(selectedTariffCategory.equals(category) ? NAVY : Color.TRANSPARENT,
+                    dp(11)));
+            tab.setOnClickListener(v -> {
+                selectedTariffCategory = category;
+                showTariffs();
+            });
+            tabs.addView(tab, new LinearLayout.LayoutParams(0, -1, 1));
+        }
+
+        private List<String> tariffRecords(String category) {
+            List<String> records = new ArrayList<>();
+            for (String record : moduleRecords.get("Tariff Management")) {
+                String[] fields = record.split("\\|", -1);
+                if (fields.length >= 5 && category.equals(fields[0])) records.add(record);
+            }
+            Collections.sort(records, (left, right) -> left.split("\\|", -1)[1]
+                    .compareToIgnoreCase(right.split("\\|", -1)[1]));
+            return records;
+        }
+
+        private void tariffCard(String record) {
+            String[] fields = record.split("\\|", -1);
+            if (fields.length < 5) return;
+            LinearLayout card = card();
+            card.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout heading = new LinearLayout(this);
+            heading.setGravity(Gravity.CENTER_VERTICAL);
+            heading.addView(text(fields[1], 15, INK, true),
+                    new LinearLayout.LayoutParams(0, -2, 1));
+            heading.addView(text(money(new BigDecimal(fields[2])), 16, BLUE, true));
+            card.addView(heading);
+            card.addView(text(fields[4].isEmpty() ? "No notes" : fields[4], 12, MUTED, false));
+            card.addView(text("Effective " + fields[3] + "  ·  Tap to update", 11, TEAL, true));
+            card.setOnClickListener(v -> showTariffDialog(fields[0], fields));
+            addContentCard(card);
+        }
+
+        private void showTariffDialog(String category, String[] existing) {
+            LinearLayout form = form();
+            EditText service = field("Service / procedure name");
+            EditText amount = field("Approved rate (₹)");
+            amount.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+            EditText notes = field("Notes (optional)");
+            if (existing != null && existing.length >= 5) {
+                service.setText(existing[1]);
+                amount.setText(existing[2]);
+                notes.setText(existing[4]);
+            }
+            form.addView(service);
+            form.addView(amount);
+            form.addView(notes);
+            new AlertDialog.Builder(this).setTitle(existing == null
+                            ? "Add " + category + " tariff" : "Update " + category + " tariff")
+                    .setView(form)
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton(existing == null ? "Add rate" : "Update rate", (dialog, which) -> {
+                        String serviceName = safeField(service.getText().toString(), "");
+                        if (serviceName.isEmpty()) {
+                            Toast.makeText(this, "Enter a service or procedure name", Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        BigDecimal rate;
+                        try {
+                            rate = new BigDecimal(amount.getText().toString().trim())
+                                    .setScale(2, RoundingMode.HALF_UP);
+                        } catch (NumberFormatException exception) {
+                            Toast.makeText(this, "Enter a valid tariff amount", Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        if (rate.signum() <= 0) {
+                            Toast.makeText(this, "Tariff must be greater than zero", Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        List<String> records = moduleRecords.get("Tariff Management");
+                        if (existing != null && existing.length >= 5) {
+                            records.remove(existing[0] + "|" + existing[1] + "|" + existing[2]
+                                    + "|" + existing[3] + "|" + existing[4]);
+                        }
+                        for (int i = records.size() - 1; i >= 0; i--) {
+                            String[] fields = records.get(i).split("\\|", -1);
+                            if (fields.length >= 2 && fields[0].equals(category)
+                                    && fields[1].equalsIgnoreCase(serviceName)) {
+                                records.remove(i);
+                            }
+                        }
+                        String effectiveDate = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+                                .format(new Date());
+                        records.add(category + "|" + serviceName + "|" + rate.toPlainString() + "|"
+                                + effectiveDate + "|" + safeField(notes.getText().toString(), ""));
+                        saveData();
+                        showTariffs();
+                    }).show();
+        }
+        for (String transaction : transactions) paymentCard(transaction);
+    }
+
+    private Button actionButton(String label, Runnable action) {
+        Button button = new Button(this);
+        button.setText(label);
+        button.setTextColor(Color.WHITE);
+        button.setAllCaps(false);
+        button.setTextSize(13);
+        button.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        button.setBackground(gradient(new int[]{BLUE, TEAL}, dp(12)));
+        button.setOnClickListener(v -> action.run());
+        return button;
+    }
+
+    private void showPaymentDialog(String type) {
+        LinearLayout form = form();
+        EditText patient = field("Patient name or patient ID");
+        EditText amount = field("Amount (e.g. 1500.00)");
+        amount.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        EditText method = field("Payment method (Cash / UPI / Card)");
+        EditText reference = field("Receipt or reason");
+        form.addView(patient);
+        form.addView(amount);
+        form.addView(method);
+        form.addView(reference);
+        new AlertDialog.Builder(this).setTitle(type + " payment")
+                .setView(form)
+                .setMessage("This creates a local demo ledger entry only.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Save " + type.toLowerCase(Locale.ROOT), (dialog, which) -> {
+                    String patientName = patient.getText().toString().trim();
+                    String amountText = amount.getText().toString().trim();
+                    if (patientName.isEmpty() || patientName.contains("|")) {
+                        Toast.makeText(this, "Enter a patient name or ID without the | character",
+                                Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    BigDecimal value;
+                    try {
+                        value = new BigDecimal(amountText).setScale(2, RoundingMode.HALF_UP);
+                    } catch (NumberFormatException exception) {
+                        Toast.makeText(this, "Enter a valid payment amount", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    if (value.signum() <= 0) {
+                        Toast.makeText(this, "Amount must be greater than zero", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    if ("Refund".equals(type)) {
+                        BigDecimal available = paymentTotal("Deposit", patientName)
+                                .subtract(paymentTotal("Refund", patientName));
+                        if (value.compareTo(available) > 0) {
+                            Toast.makeText(this, "Refund exceeds this patient's available deposit of "
+                                    + money(available), Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                    }
+                    String paymentMethod = safeField(method.getText().toString(), "Unspecified");
+                    String note = safeField(reference.getText().toString(),
+                            "No " + ("Deposit".equals(type) ? "receipt" : "reason") + " entered");
+                    String date = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.getDefault())
+                            .format(new Date());
+                    moduleRecords.get("Payments").add(type + "|" + patientName + "|"
+                            + value.toPlainString() + "|" + paymentMethod + "|" + note + "|" + date);
+                    saveData();
+                    showPayments();
+                }).show();
+    }
+
+    private void paymentCard(String record) {
+        String[] fields = record.split("\\|", -1);
+        if (fields.length < 6) return;
+        boolean refund = "Refund".equals(fields[0]);
+        LinearLayout card = card();
+        LinearLayout heading = new LinearLayout(this);
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        TextView type = text(refund ? "REFUND" : "DEPOSIT", 11,
+                refund ? Color.rgb(186, 92, 48) : Color.rgb(36, 140, 101), true);
+        type.setPadding(dp(8), dp(6), dp(8), dp(6));
+        type.setBackground(round(refund ? Color.rgb(255, 239, 226)
+                : Color.rgb(224, 245, 235), dp(10)));
+        heading.addView(type);
+        TextView amount = text((refund ? "− " : "+ ") + money(new BigDecimal(fields[2])),
+                16, refund ? Color.rgb(186, 92, 48) : Color.rgb(36, 140, 101), true);
+        amount.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        heading.addView(amount, new LinearLayout.LayoutParams(0, -2, 1));
+        card.addView(heading);
+        card.addView(text(fields[1], 15, INK, true));
+        card.addView(text(fields[3] + "  ·  " + fields[4], 12, MUTED, false));
+        card.addView(text(fields[5], 11, MUTED, false));
+        addContentCard(card);
+    }
+
+    private BigDecimal paymentTotal(String type, String patient) {
+        BigDecimal total = BigDecimal.ZERO;
+        for (String record : moduleRecords.get("Payments")) {
+            String[] fields = record.split("\\|", -1);
+            if (fields.length < 3 || !type.equals(fields[0])
+                    || (patient != null && !patient.equalsIgnoreCase(fields[1]))) continue;
+            try {
+                total = total.add(new BigDecimal(fields[2]));
+            } catch (NumberFormatException ignored) {
+                // Skip malformed legacy demo records so valid transactions remain usable.
+            }
+        }
+        return total;
+    }
+
+    private String money(BigDecimal value) {
+        return "₹" + value.setScale(2, RoundingMode.HALF_UP).toPlainString();
+    }
+
+    private String safeField(String value, String fallback) {
+        String result = value.trim().replace("|", "/").replace("\n", " ");
+        return result.isEmpty() ? fallback : result;
+    }
+
+    private String safeLetterBody(String value) {
+        return value.trim().replace("|", "/");
+    }
+
+    private void showLetterhead() {
+        content.removeAllViews();
+        TextView back = text("←  All modules", 13, TEAL, true);
+        back.setOnClickListener(v -> showModules());
+        content.addView(back);
+        pageHeader("Letterhead", "Compose and save hospital correspondence");
+        primaryButton("+  Compose letter", v -> showComposeLetterDialog());
+        LinearLayout sample = letterPaper();
+        sample.addView(text("To make this a formal hospital letter, add a recipient, subject, and message.",
+                13, MUTED, false));
+        addContentCard(sample);
+        sectionHeading("Saved letters", String.valueOf(moduleRecords.get("Letterhead").size()),
+                v -> showLetterhead());
+        List<String> letters = new ArrayList<>(moduleRecords.get("Letterhead"));
+        Collections.sort(letters, (left, right) -> {
+            String[] leftFields = left.split("\\|", -1);
+            String[] rightFields = right.split("\\|", -1);
+            String leftDate = leftFields.length > 4 ? leftFields[4] : "";
+            String rightDate = rightFields.length > 4 ? rightFields[4] : "";
+            return rightDate.compareTo(leftDate);
+        });
+        if (letters.isEmpty()) {
+            emptyState("No saved letters", "Composed letters will appear here.");
+        }
+        for (String record : letters) {
+            String[] fields = record.split("\\|", -1);
+            if (fields.length < 5) continue;
+            LinearLayout card = card();
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.addView(text(fields[0], 15, INK, true));
+            card.addView(text("To: " + fields[1], 12, MUTED, false));
+            card.addView(text(fields[4] + "  ·  Tap to preview", 11, TEAL, true));
+            card.setOnClickListener(v -> showLetterPreview(fields));
+            addContentCard(card);
+        }
+    }
+
+    private LinearLayout letterPaper() {
+        LinearLayout paper = new LinearLayout(this);
+        paper.setOrientation(LinearLayout.VERTICAL);
+        paper.setPadding(dp(18), dp(18), dp(18), dp(18));
+        GradientDrawable background = round(Color.WHITE, dp(12));
+        background.setStroke(dp(2), TEAL);
+        paper.setBackground(background);
+        paper.addView(text("✚  HOSPI-AMO", 20, NAVY, true));
+        paper.addView(text("HOSPITAL MANAGEMENT SYSTEM", 10, TEAL, true));
+        View rule = new View(this);
+        rule.setBackgroundColor(TEAL);
+        LinearLayout.LayoutParams ruleParams = new LinearLayout.LayoutParams(-1, dp(2));
+        ruleParams.topMargin = dp(10);
+        ruleParams.bottomMargin = dp(12);
+        paper.addView(rule, ruleParams);
+        return paper;
+    }
+
+    private void showComposeLetterDialog() {
+        LinearLayout form = form();
+        EditText title = field("Letter title");
+        EditText recipient = field("Recipient name / department");
+        EditText subject = field("Subject");
+        EditText body = new EditText(this);
+        body.setHint("Write the letter message");
+        body.setTextSize(15);
+        body.setGravity(Gravity.TOP | Gravity.START);
+        body.setMinLines(5);
+        body.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        body.setPadding(dp(2), dp(10), dp(2), dp(10));
+        form.addView(title);
+        form.addView(recipient);
+        form.addView(subject);
+        form.addView(body);
+        new AlertDialog.Builder(this).setTitle("Compose hospital letter")
+                .setView(form)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Save letter", (dialog, which) -> {
+                    String letterTitle = safeField(title.getText().toString(), "");
+                    String to = safeField(recipient.getText().toString(), "");
+                    String letterSubject = safeField(subject.getText().toString(), "");
+                    String message = safeLetterBody(body.getText().toString());
+                    if (letterTitle.isEmpty() || to.isEmpty() || letterSubject.isEmpty()
+                            || message.isEmpty()) {
+                        Toast.makeText(this, "Complete all letter fields before saving.",
+                                Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    String date = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.getDefault())
+                            .format(new Date());
+                    moduleRecords.get("Letterhead").add(letterTitle + "|" + to + "|"
+                            + letterSubject + "|" + message + "|" + date);
+                    saveData();
+                    showLetterhead();
+                }).show();
+    }
+
+    private void showLetterPreview(String[] fields) {
+        LinearLayout preview = letterPaper();
+        preview.addView(text("Date: " + fields[4], 12, MUTED, false));
+        preview.addView(text("To: " + fields[1], 14, INK, true));
+        preview.addView(text("Subject: " + fields[2], 14, INK, true));
+        TextView body = text(fields[3], 14, INK, false);
+        body.setPadding(0, dp(16), 0, dp(20));
+        preview.addView(body);
+        preview.addView(text("Regards,\nHospi-amo Hospital", 13, NAVY, true));
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(preview);
+        new AlertDialog.Builder(this).setTitle(fields[0])
+                .setView(scroll)
+                .setPositiveButton("Close", null)
+                .show();
     }
 
     private void showAddModuleRecordDialog(String module) {
@@ -943,6 +1402,9 @@ public class MainActivity extends Activity {
         if (module.equals("Clinical")) return "CL";
         if (module.equals("Operation Theatre")) return "OT";
         if (module.equals("HR")) return "HR";
+        if (module.equals("Payments")) return "₹";
+        if (module.equals("Tariff Management")) return "₹";
+        if (module.equals("Letterhead")) return "✉";
         return "₹";
     }
 

@@ -24,3 +24,7 @@ gradle assembleDebug
 ```
 
 The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
+
+To build without a local Android SDK, run the **Build APK** workflow from the
+repository's Actions tab. Download the `CarePoint-debug-apk` artifact from a
+successful run. This debug APK is for testing and is not a Play Store release.

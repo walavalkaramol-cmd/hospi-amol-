@@ -15,7 +15,7 @@ A lightweight Android hospital-information-system demo built with native Java vi
 - Clinical notes and operation-theatre schedules
 - Emergency, billing, and operational overview
 - Local patient deposit/refund ledger with per-patient refund limits (no live payment processing)
-- Separate cash, insurance, and CGHS tariff tabs with editable service rates
+- Separate cash, insurance, and CGHS government tariff tabs with distinct editable service rates
 - Hospital letterhead for composing, saving, and previewing letters
 - Responsive mobile layout with bottom navigation
 - Navy, hospital-blue, and teal interface theme with pale-blue work cards

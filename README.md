@@ -1,13 +1,18 @@
-# CarePoint Hospital
+# hospi-amo Hospital HMIS
 
-A lightweight Android hospital-management starter app built with native Java views.
+A lightweight Android hospital-information-system demo built with native Java views.
 
 ## Features
 
-- Hospital dashboard with patient, appointment, bed, and staffing summaries
-- Patient directory with locally saved patient entries
-- Appointment list with locally saved bookings
-- Operational overview of departments and bed capacity
+- Hospital dashboard with patient, appointment, bed, investigation, and staffing summaries
+- OPD registration and appointment scheduling
+- IPD admissions and bed management
+- HR and staff-directory overview
+- CT/MRI radiology worklists
+- Laboratory investigations and reports
+- Pharmacy/medical inventory
+- Clinical notes and operation-theatre schedules
+- Emergency, billing, and operational overview
 - Responsive mobile layout with bottom navigation
 
 Demo patient and appointment data is stored locally on the device using Android
@@ -26,5 +31,5 @@ gradle assembleDebug
 The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
 
 To build without a local Android SDK, run the **Build APK** workflow from the
-repository's Actions tab. Download the `CarePoint-debug-apk` artifact from a
+repository's Actions tab. Download the `hospi-amo-debug-apk` artifact from a
 successful run. This debug APK is for testing and is not a Play Store release.

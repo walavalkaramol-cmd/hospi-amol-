@@ -755,140 +755,160 @@ public class MainActivity extends Activity {
     }
 
     private void showTariffs() {
-            content.removeAllViews();
-            TextView back = text("←  All modules", 13, TEAL, true);
-            back.setOnClickListener(v -> showModules());
-            content.addView(back);
-            pageHeader("Tariff management", "Maintain service rates by payer category");
+        content.removeAllViews();
+        TextView back = text("←  All modules", 13, TEAL, true);
+        back.setOnClickListener(v -> showModules());
+        content.addView(back);
+        String categoryLabel = tariffCategoryLabel(selectedTariffCategory);
+        LinearLayout hero = card();
+        hero.setOrientation(LinearLayout.VERTICAL);
+        hero.setBackground(gradient(new int[]{NAVY, BLUE}, dp(18)));
+        hero.setPadding(dp(18), dp(18), dp(18), dp(18));
+        hero.addView(text("TARIFF CONTROL CENTER", 11, Color.rgb(122, 232, 224), true));
+        TextView heroTitle = text(categoryLabel + " rates", 23, Color.WHITE, true);
+        heroTitle.setPadding(0, dp(7), 0, dp(4));
+        hero.addView(heroTitle);
+        hero.addView(text("Manage approved service rates for this payer category.", 13,
+                Color.rgb(225, 241, 252), false));
+        addContentCard(hero);
 
-            LinearLayout tabs = new LinearLayout(this);
-            tabs.setOrientation(LinearLayout.HORIZONTAL);
-            tabs.setBackground(round(PALE_BLUE, dp(14)));
-            tabs.setPadding(dp(4), dp(4), dp(4), dp(4));
-            addTariffTab(tabs, "Cash");
-            addTariffTab(tabs, "Insurance");
-            addTariffTab(tabs, "CGHS");
-            LinearLayout.LayoutParams tabParams = new LinearLayout.LayoutParams(-1, dp(48));
-            tabParams.bottomMargin = dp(14);
-            content.addView(tabs, tabParams);
+        LinearLayout tabs = new LinearLayout(this);
+        tabs.setOrientation(LinearLayout.HORIZONTAL);
+        tabs.setBackground(round(PALE_BLUE, dp(14)));
+        tabs.setPadding(dp(4), dp(4), dp(4), dp(4));
+        addTariffTab(tabs, "Cash");
+        addTariffTab(tabs, "Insurance");
+        addTariffTab(tabs, "CGHS");
+        LinearLayout.LayoutParams tabParams = new LinearLayout.LayoutParams(-1, dp(48));
+        tabParams.bottomMargin = dp(14);
+        content.addView(tabs, tabParams);
 
-            if ("CGHS".equals(selectedTariffCategory)) {
-                LinearLayout notice = card();
-                notice.setBackground(round(Color.rgb(255, 247, 225), dp(12)));
-                notice.addView(text("Enter rates from your current approved CGHS schedule. Rates may vary by city, hospital category, and notification; sample rates are not preloaded.",
-                        12, Color.rgb(120, 83, 24), false));
-                addContentCard(notice);
-            }
-
-            List<String> tariffs = tariffRecords(selectedTariffCategory);
-            primaryButton("+  Add " + selectedTariffCategory + " tariff",
-                    v -> showTariffDialog(selectedTariffCategory, null));
-            sectionHeading(selectedTariffCategory + " service rates", String.valueOf(tariffs.size()),
-                    v -> showTariffs());
-            if (tariffs.isEmpty()) {
-                emptyState("No " + selectedTariffCategory.toLowerCase(Locale.ROOT) + " rates yet",
-                        "Add a service and its approved rate to start the tariff list.");
-            }
-            for (String record : tariffs) tariffCard(record);
+        if ("CGHS".equals(selectedTariffCategory)) {
+            LinearLayout notice = card();
+            notice.setBackground(round(Color.rgb(255, 247, 225), dp(12)));
+            notice.addView(text("Enter rates from your current approved CGHS government schedule. Rates may vary by city, hospital category, and notification; sample rates are not preloaded.",
+                    12, Color.rgb(120, 83, 24), false));
+            addContentCard(notice);
         }
 
-        private void addTariffTab(LinearLayout tabs, String category) {
-            TextView tab = text(category, 13,
-                    selectedTariffCategory.equals(category) ? Color.WHITE : MUTED, true);
-            tab.setGravity(Gravity.CENTER);
-            tab.setBackground(round(selectedTariffCategory.equals(category) ? NAVY : Color.TRANSPARENT,
-                    dp(11)));
-            tab.setOnClickListener(v -> {
-                selectedTariffCategory = category;
-                showTariffs();
-            });
-            tabs.addView(tab, new LinearLayout.LayoutParams(0, -1, 1));
+        List<String> tariffs = tariffRecords(selectedTariffCategory);
+        primaryButton("+  Add " + categoryLabel + " tariff",
+                v -> showTariffDialog(selectedTariffCategory, null));
+        sectionHeading(categoryLabel + " service rates", String.valueOf(tariffs.size()),
+                v -> showTariffs());
+        if (tariffs.isEmpty()) {
+            emptyState("No " + categoryLabel.toLowerCase(Locale.ROOT) + " rates yet",
+                    "Add a service and its approved rate to start this tariff list.");
         }
+        for (String record : tariffs) tariffCard(record);
+    }
 
-        private List<String> tariffRecords(String category) {
-            List<String> records = new ArrayList<>();
-            for (String record : moduleRecords.get("Tariff Management")) {
-                String[] fields = record.split("\\|", -1);
-                if (fields.length >= 5 && category.equals(fields[0])) records.add(record);
-            }
-            Collections.sort(records, (left, right) -> left.split("\\|", -1)[1]
-                    .compareToIgnoreCase(right.split("\\|", -1)[1]));
-            return records;
-        }
+    private void addTariffTab(LinearLayout tabs, String category) {
+        String tabLabel = "CGHS".equals(category) ? "CGHS Govt." : category;
+        boolean selected = selectedTariffCategory.equals(category);
+        TextView tab = text(tabLabel, 13, selected ? Color.WHITE : NAVY, true);
+        tab.setGravity(Gravity.CENTER);
+        tab.setBackground(selected
+                ? gradient(new int[]{TEAL, BLUE}, dp(11))
+                : round(Color.TRANSPARENT, dp(11)));
+        tab.setElevation(selected ? dp(2) : 0);
+        tab.setOnClickListener(v -> {
+            selectedTariffCategory = category;
+            showTariffs();
+        });
+        tabs.addView(tab, new LinearLayout.LayoutParams(0, -1, 1));
+    }
 
-        private void tariffCard(String record) {
+    private String tariffCategoryLabel(String category) {
+        if ("CGHS".equals(category)) return "CGHS government";
+        return category;
+    }
+
+    private List<String> tariffRecords(String category) {
+        List<String> records = new ArrayList<>();
+        for (String record : moduleRecords.get("Tariff Management")) {
             String[] fields = record.split("\\|", -1);
-            if (fields.length < 5) return;
-            LinearLayout card = card();
-            card.setOrientation(LinearLayout.VERTICAL);
-            LinearLayout heading = new LinearLayout(this);
-            heading.setGravity(Gravity.CENTER_VERTICAL);
-            heading.addView(text(fields[1], 15, INK, true),
-                    new LinearLayout.LayoutParams(0, -2, 1));
-            heading.addView(text(money(new BigDecimal(fields[2])), 16, BLUE, true));
-            card.addView(heading);
-            card.addView(text(fields[4].isEmpty() ? "No notes" : fields[4], 12, MUTED, false));
-            card.addView(text("Effective " + fields[3] + "  ·  Tap to update", 11, TEAL, true));
-            card.setOnClickListener(v -> showTariffDialog(fields[0], fields));
-            addContentCard(card);
+            if (fields.length >= 5 && category.equals(fields[0])) records.add(record);
         }
+        Collections.sort(records, (left, right) -> left.split("\\|", -1)[1]
+                .compareToIgnoreCase(right.split("\\|", -1)[1]));
+        return records;
+    }
 
-        private void showTariffDialog(String category, String[] existing) {
-            LinearLayout form = form();
-            EditText service = field("Service / procedure name");
-            EditText amount = field("Approved rate (₹)");
-            amount.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-            EditText notes = field("Notes (optional)");
-            if (existing != null && existing.length >= 5) {
-                service.setText(existing[1]);
-                amount.setText(existing[2]);
-                notes.setText(existing[4]);
-            }
-            form.addView(service);
-            form.addView(amount);
-            form.addView(notes);
-            new AlertDialog.Builder(this).setTitle(existing == null
-                            ? "Add " + category + " tariff" : "Update " + category + " tariff")
-                    .setView(form)
-                    .setNegativeButton("Cancel", null)
-                    .setPositiveButton(existing == null ? "Add rate" : "Update rate", (dialog, which) -> {
-                        String serviceName = safeField(service.getText().toString(), "");
-                        if (serviceName.isEmpty()) {
-                            Toast.makeText(this, "Enter a service or procedure name", Toast.LENGTH_SHORT).show();
-                            return;
-                        }
-                        BigDecimal rate;
-                        try {
-                            rate = new BigDecimal(amount.getText().toString().trim())
-                                    .setScale(2, RoundingMode.HALF_UP);
-                        } catch (NumberFormatException exception) {
-                            Toast.makeText(this, "Enter a valid tariff amount", Toast.LENGTH_SHORT).show();
-                            return;
-                        }
-                        if (rate.signum() <= 0) {
-                            Toast.makeText(this, "Tariff must be greater than zero", Toast.LENGTH_SHORT).show();
-                            return;
-                        }
-                        List<String> records = moduleRecords.get("Tariff Management");
-                        if (existing != null && existing.length >= 5) {
-                            records.remove(existing[0] + "|" + existing[1] + "|" + existing[2]
-                                    + "|" + existing[3] + "|" + existing[4]);
-                        }
-                        for (int i = records.size() - 1; i >= 0; i--) {
-                            String[] fields = records.get(i).split("\\|", -1);
-                            if (fields.length >= 2 && fields[0].equals(category)
-                                    && fields[1].equalsIgnoreCase(serviceName)) {
-                                records.remove(i);
-                            }
-                        }
-                        String effectiveDate = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-                                .format(new Date());
-                        records.add(category + "|" + serviceName + "|" + rate.toPlainString() + "|"
-                                + effectiveDate + "|" + safeField(notes.getText().toString(), ""));
-                        saveData();
-                        showTariffs();
-                    }).show();
+    private void tariffCard(String record) {
+        String[] fields = record.split("\\|", -1);
+        if (fields.length < 5) return;
+        LinearLayout card = card();
+        card.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout heading = new LinearLayout(this);
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        heading.addView(text(fields[1], 15, INK, true),
+                new LinearLayout.LayoutParams(0, -2, 1));
+        heading.addView(text(money(new BigDecimal(fields[2])), 16, BLUE, true));
+        card.addView(heading);
+        card.addView(text(fields[4].isEmpty() ? "No notes" : fields[4], 12, MUTED, false));
+        card.addView(text("Effective " + fields[3] + "  ·  Tap to update", 11, TEAL, true));
+        card.setOnClickListener(v -> showTariffDialog(fields[0], fields));
+        addContentCard(card);
+    }
+
+    private void showTariffDialog(String category, String[] existing) {
+        LinearLayout form = form();
+        EditText service = field("Service / procedure name");
+        EditText amount = field("Approved rate (₹)");
+        amount.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        EditText notes = field("Notes (optional)");
+        if (existing != null && existing.length >= 5) {
+            service.setText(existing[1]);
+            amount.setText(existing[2]);
+            notes.setText(existing[4]);
         }
+        form.addView(service);
+        form.addView(amount);
+        form.addView(notes);
+        String categoryLabel = tariffCategoryLabel(category);
+        new AlertDialog.Builder(this).setTitle(existing == null
+                        ? "Add " + categoryLabel + " tariff" : "Update " + categoryLabel + " tariff")
+                .setView(form)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton(existing == null ? "Add rate" : "Update rate", (dialog, which) -> {
+                    String serviceName = safeField(service.getText().toString(), "");
+                    if (serviceName.isEmpty()) {
+                        Toast.makeText(this, "Enter a service or procedure name", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    BigDecimal rate;
+                    try {
+                        rate = new BigDecimal(amount.getText().toString().trim())
+                                .setScale(2, RoundingMode.HALF_UP);
+                    } catch (NumberFormatException exception) {
+                        Toast.makeText(this, "Enter a valid tariff amount", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    if (rate.signum() <= 0) {
+                        Toast.makeText(this, "Tariff must be greater than zero", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    List<String> records = moduleRecords.get("Tariff Management");
+                    if (existing != null && existing.length >= 5) {
+                        records.remove(existing[0] + "|" + existing[1] + "|" + existing[2]
+                                + "|" + existing[3] + "|" + existing[4]);
+                    }
+                    for (int i = records.size() - 1; i >= 0; i--) {
+                        String[] fields = records.get(i).split("\\|", -1);
+                        if (fields.length >= 2 && fields[0].equals(category)
+                                && fields[1].equalsIgnoreCase(serviceName)) {
+                            records.remove(i);
+                        }
+                    }
+                    String effectiveDate = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+                            .format(new Date());
+                    records.add(category + "|" + serviceName + "|" + rate.toPlainString() + "|"
+                            + effectiveDate + "|" + safeField(notes.getText().toString(), ""));
+                    saveData();
+                    showTariffs();
+                }).show();
+    }
 
     private Button actionButton(String label, Runnable action) {
         Button button = new Button(this);

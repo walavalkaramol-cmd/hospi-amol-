@@ -340,7 +340,7 @@ public class MainActivity extends Activity {
         }), new LinearLayout.LayoutParams(0, dp(96), 1));
         content.addView(quickRow1);
 
-        LinearLayout quickRow2 = new LinearLayout();
+        LinearLayout quickRow2 = new LinearLayout(this);
         quickRow2.setPadding(0, dp(10), 0, dp(18));
         quickRow2.addView(quickAccessCard("Billing & insurance", "₹", () -> openModule("Billing")),
                 new LinearLayout.LayoutParams(0, dp(96), 1));

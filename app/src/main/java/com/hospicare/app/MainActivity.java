@@ -26,10 +26,14 @@ import java.util.Map;
 import java.util.Set;
 
 public class MainActivity extends Activity {
-    private static final int INK = Color.rgb(27, 45, 59);
-    private static final int MUTED = Color.rgb(112, 131, 143);
-    private static final int TEAL = Color.rgb(8, 127, 140);
-    private static final int PALE = Color.rgb(241, 247, 248);
+    private static final int NAVY = Color.rgb(8, 54, 100);
+    private static final int BLUE = Color.rgb(8, 105, 154);
+    private static final int INK = Color.rgb(13, 39, 78);
+    private static final int MUTED = Color.rgb(91, 116, 145);
+    private static final int TEAL = Color.rgb(0, 130, 148);
+    private static final int PALE = Color.rgb(239, 247, 253);
+    private static final int PALE_BLUE = Color.rgb(229, 243, 253);
+    private static final int BORDER_BLUE = Color.rgb(197, 225, 246);
     private static final String PREFS = "hospi_amo_data";
 
     private LinearLayout root;
@@ -48,14 +52,14 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().setStatusBarColor(Color.rgb(7, 94, 104));
+        getWindow().setStatusBarColor(NAVY);
         getWindow().setNavigationBarColor(Color.WHITE);
         loadData();
         render();
     }
 
     private void showLogin() {
-        root.setBackgroundColor(Color.rgb(232, 244, 250));
+        root.setBackgroundColor(PALE);
         ScrollView scroll = new ScrollView(this);
         LinearLayout loginContent = new LinearLayout(this);
         loginContent.setOrientation(LinearLayout.VERTICAL);
@@ -67,7 +71,7 @@ public class MainActivity extends Activity {
         header.setOrientation(LinearLayout.VERTICAL);
         header.setGravity(Gravity.CENTER);
         header.setPadding(dp(24), dp(36), dp(24), dp(28));
-        header.setBackground(round(Color.rgb(8, 77, 119), dp(24)));
+        header.setBackground(gradient(new int[]{NAVY, BLUE}, dp(24)));
         TextView logo = text("✚", 48, Color.WHITE, true);
         logo.setGravity(Gravity.CENTER);
         header.addView(logo);
@@ -77,7 +81,7 @@ public class MainActivity extends Activity {
         TextView subtitle = text("Hospital Management System", 15, Color.WHITE, false);
         subtitle.setGravity(Gravity.CENTER);
         header.addView(subtitle);
-        TextView tagline = text("Smart Hospital. Better Care.", 14, Color.rgb(174, 231, 238), true);
+        TextView tagline = text("Smart Hospital. Better Care.", 14, Color.rgb(177, 229, 245), true);
         tagline.setGravity(Gravity.CENTER);
         tagline.setPadding(0, dp(10), 0, 0);
         header.addView(tagline);
@@ -103,7 +107,7 @@ public class MainActivity extends Activity {
         login.setAllCaps(false);
         login.setTextSize(16);
         login.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        login.setBackground(round(TEAL, dp(12)));
+        login.setBackground(gradient(new int[]{BLUE, TEAL}, dp(12)));
         login.setOnClickListener(v -> {
             if ("admin".equals(username.getText().toString().trim())
                     && "demo123".equals(password.getText().toString())) {
@@ -235,11 +239,17 @@ public class MainActivity extends Activity {
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPadding(dp(20), dp(12), dp(20), dp(12));
-        top.setBackgroundColor(Color.WHITE);
-        top.addView(text("✚  hospi-amo", 20, TEAL, true), new LinearLayout.LayoutParams(0, dp(44), 1));
-        TextView initials = text("AD", 14, TEAL, true);
+        top.setBackground(gradient(new int[]{NAVY, BLUE}, dp(0)));
+        LinearLayout brand = new LinearLayout(this);
+        brand.setOrientation(LinearLayout.VERTICAL);
+        brand.setGravity(Gravity.CENTER_VERTICAL);
+        brand.addView(text("✚  hospi-amo", 20, Color.WHITE, true));
+        brand.addView(text("Hospital Management System", 10,
+                Color.rgb(203, 229, 244), false));
+        top.addView(brand, new LinearLayout.LayoutParams(0, dp(44), 1));
+        TextView initials = text("AD", 14, Color.WHITE, true);
         initials.setGravity(Gravity.CENTER);
-        initials.setBackground(circle(Color.rgb(219, 241, 241)));
+        initials.setBackground(circle(Color.rgb(0, 130, 148)));
         initials.setOnClickListener(v -> new AlertDialog.Builder(this)
                 .setTitle("Sign out")
                 .setMessage("Sign out of the local demo account?")
@@ -266,7 +276,7 @@ public class MainActivity extends Activity {
         else showAppointments();
 
         LinearLayout nav = new LinearLayout(this);
-        nav.setBackgroundColor(Color.WHITE);
+        nav.setBackgroundColor(NAVY);
         nav.setElevation(dp(8));
         String[] pages = {"Dashboard", "Beds", "Modules", "Patients", "Appointments"};
         String[] icons = {"⌂", "▣", "▦", "♙", "▤"};
@@ -275,9 +285,11 @@ public class MainActivity extends Activity {
             LinearLayout item = new LinearLayout(this);
             item.setOrientation(LinearLayout.VERTICAL);
             item.setGravity(Gravity.CENTER);
-            item.addView(text(icons[i], 20, page.equals(currentPage) ? TEAL : MUTED, true));
-            item.addView(text(page, 9, page.equals(currentPage) ? TEAL : MUTED, true));
+            int itemColor = page.equals(currentPage) ? Color.WHITE : Color.rgb(185, 207, 228);
+            item.addView(text(icons[i], 20, itemColor, true));
+            item.addView(text(page, 9, itemColor, true));
             item.setPadding(0, dp(8), 0, dp(8));
+            if (page.equals(currentPage)) item.setBackground(round(Color.rgb(0, 101, 140), dp(14)));
             item.setOnClickListener(v -> {
                 currentPage = page;
                 render();
@@ -294,8 +306,8 @@ public class MainActivity extends Activity {
         LinearLayout hospital = new LinearLayout(this);
         hospital.setOrientation(LinearLayout.VERTICAL);
         hospital.setPadding(dp(18), dp(16), dp(18), dp(16));
-        hospital.setBackground(round(Color.rgb(8, 77, 119), dp(18)));
-        hospital.addView(text("SELECT HOSPITAL", 11, Color.rgb(174, 231, 238), true));
+        hospital.setBackground(gradient(new int[]{NAVY, BLUE}, dp(18)));
+        hospital.addView(text("SELECT HOSPITAL", 11, Color.rgb(177, 229, 245), true));
         hospital.addView(text("hospi-amo Medical Center", 19, Color.WHITE, true));
         hospital.addView(text("Multi-department care  ·  Open 24/7", 12, Color.WHITE, false));
         LinearLayout.LayoutParams hospitalParams = new LinearLayout.LayoutParams(-1, -2);
@@ -396,7 +408,7 @@ public class MainActivity extends Activity {
 
         LinearLayout tabs = new LinearLayout(this);
         tabs.setOrientation(LinearLayout.HORIZONTAL);
-        tabs.setBackground(round(Color.rgb(224, 235, 243), dp(14)));
+        tabs.setBackground(round(PALE_BLUE, dp(14)));
         tabs.setPadding(dp(4), dp(4), dp(4), dp(4));
         addBedTab(tabs, "IPD");
         addBedTab(tabs, "Emergency");
@@ -433,7 +445,7 @@ public class MainActivity extends Activity {
     private void addBedTab(LinearLayout tabs, String type) {
         TextView tab = text(type, 14, selectedBedType.equals(type) ? Color.WHITE : MUTED, true);
         tab.setGravity(Gravity.CENTER);
-        tab.setBackground(round(selectedBedType.equals(type) ? Color.rgb(8, 77, 119)
+        tab.setBackground(round(selectedBedType.equals(type) ? NAVY
                 : Color.TRANSPARENT, dp(11)));
         tab.setOnClickListener(v -> {
             selectedBedType = type;
@@ -478,7 +490,7 @@ public class MainActivity extends Activity {
                 13, TEAL, true);
         action.setGravity(Gravity.CENTER);
         action.setPadding(dp(10), dp(10), dp(10), dp(10));
-        action.setBackground(round(Color.rgb(232, 245, 248), dp(10)));
+        action.setBackground(round(PALE_BLUE, dp(10)));
         action.setOnClickListener(v -> {
             if (occupied) dischargePatient(type, index, id, ward);
             else showAssignBedDialog(type, index, id, ward);
@@ -807,6 +819,9 @@ public class MainActivity extends Activity {
         LinearLayout card = card();
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(14), dp(12), dp(12), dp(10));
+        GradientDrawable background = round(PALE_BLUE, dp(16));
+        background.setStroke(dp(1), BORDER_BLUE);
+        card.setBackground(background);
         card.addView(text(title, 12, MUTED, true));
         TextView value = text(number, 25, accent, true);
         value.setPadding(0, dp(5), 0, 0);
@@ -826,7 +841,7 @@ public class MainActivity extends Activity {
         button.setAllCaps(false);
         button.setTextSize(15);
         button.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        button.setBackground(round(TEAL, dp(12)));
+        button.setBackground(gradient(new int[]{BLUE, TEAL}, dp(12)));
         button.setOnClickListener(action);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, dp(50));
         params.bottomMargin = dp(18);
@@ -837,6 +852,9 @@ public class MainActivity extends Activity {
         LinearLayout card = card();
         card.setOrientation(LinearLayout.VERTICAL);
         card.setGravity(Gravity.CENTER);
+        GradientDrawable background = round(PALE_BLUE, dp(16));
+        background.setStroke(dp(1), BORDER_BLUE);
+        card.setBackground(background);
         card.setPadding(dp(18), dp(28), dp(18), dp(28));
         card.addView(text(title, 16, INK, true));
         card.addView(text(description, 13, MUTED, false));
@@ -862,7 +880,9 @@ public class MainActivity extends Activity {
     private LinearLayout card() {
         LinearLayout layout = new LinearLayout(this);
         layout.setPadding(dp(14), dp(12), dp(14), dp(12));
-        layout.setBackground(round(Color.WHITE, dp(16)));
+        GradientDrawable background = round(Color.WHITE, dp(16));
+        background.setStroke(dp(1), BORDER_BLUE);
+        layout.setBackground(background);
         layout.setElevation(dp(2));
         return layout;
     }
@@ -898,6 +918,13 @@ public class MainActivity extends Activity {
 
     private GradientDrawable circle(int color) {
         return round(color, dp(50));
+    }
+
+    private GradientDrawable gradient(int[] colors, int radius) {
+        GradientDrawable drawable = new GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT, colors);
+        drawable.setCornerRadius(radius);
+        return drawable;
     }
 
     private String initials(String name) {

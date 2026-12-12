@@ -15,6 +15,7 @@ A lightweight Android hospital-information-system demo built with native Java vi
 - Clinical notes and operation-theatre schedules
 - Emergency, billing, and operational overview
 - Responsive mobile layout with bottom navigation
+- Navy, hospital-blue, and teal interface theme with pale-blue work cards
 
 Demo patient and appointment data is stored locally on the device using Android
 SharedPreferences. This starter is not connected to a hospital backend and should

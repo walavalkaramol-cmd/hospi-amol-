@@ -11,6 +11,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.text.InputType;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -18,6 +19,7 @@ import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -33,9 +35,11 @@ public class MainActivity extends Activity {
     private LinearLayout root;
     private LinearLayout content;
     private String currentPage = "Dashboard";
+    private String selectedBedType = "IPD";
     private final List<String> patients = new ArrayList<>();
     private final List<String> appointments = new ArrayList<>();
     private final Map<String, List<String>> moduleRecords = new LinkedHashMap<>();
+    private final Map<String, List<String>> beds = new LinkedHashMap<>();
     private final String[] modules = {
             "OPD", "IPD", "Emergency", "Radiology CT/MRI", "Investigations",
             "Pharmacy", "Clinical", "Operation Theatre", "HR", "Billing"
@@ -48,6 +52,83 @@ public class MainActivity extends Activity {
         getWindow().setNavigationBarColor(Color.WHITE);
         loadData();
         render();
+    }
+
+    private void showLogin() {
+        root.setBackgroundColor(Color.rgb(232, 244, 250));
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout loginContent = new LinearLayout(this);
+        loginContent.setOrientation(LinearLayout.VERTICAL);
+        loginContent.setPadding(0, 0, 0, dp(24));
+        scroll.addView(loginContent);
+        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.VERTICAL);
+        header.setGravity(Gravity.CENTER);
+        header.setPadding(dp(24), dp(36), dp(24), dp(28));
+        header.setBackground(round(Color.rgb(8, 77, 119), dp(24)));
+        TextView logo = text("✚", 48, Color.WHITE, true);
+        logo.setGravity(Gravity.CENTER);
+        header.addView(logo);
+        TextView brand = text("hospi-amo", 30, Color.WHITE, true);
+        brand.setGravity(Gravity.CENTER);
+        header.addView(brand);
+        TextView subtitle = text("Hospital Management System", 15, Color.WHITE, false);
+        subtitle.setGravity(Gravity.CENTER);
+        header.addView(subtitle);
+        TextView tagline = text("Smart Hospital. Better Care.", 14, Color.rgb(174, 231, 238), true);
+        tagline.setGravity(Gravity.CENTER);
+        tagline.setPadding(0, dp(10), 0, 0);
+        header.addView(tagline);
+        LinearLayout.LayoutParams headerParams = new LinearLayout.LayoutParams(-1, -2);
+        headerParams.setMargins(dp(18), dp(28), dp(18), dp(18));
+        loginContent.addView(header, headerParams);
+
+        LinearLayout formCard = card();
+        formCard.setOrientation(LinearLayout.VERTICAL);
+        formCard.setPadding(dp(20), dp(20), dp(20), dp(18));
+        formCard.addView(text("Welcome back", 21, INK, true));
+        formCard.addView(text("Sign in to your hospital workspace", 13, MUTED, false));
+        EditText username = field("Login ID");
+        username.setInputType(InputType.TYPE_CLASS_TEXT);
+        username.setText("admin");
+        EditText password = field("Password");
+        password.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        formCard.addView(username);
+        formCard.addView(password);
+        Button login = new Button(this);
+        login.setText("Login");
+        login.setTextColor(Color.WHITE);
+        login.setAllCaps(false);
+        login.setTextSize(16);
+        login.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        login.setBackground(round(TEAL, dp(12)));
+        login.setOnClickListener(v -> {
+            if ("admin".equals(username.getText().toString().trim())
+                    && "demo123".equals(password.getText().toString())) {
+                getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                        .putBoolean("logged_in", true).apply();
+                render();
+            } else {
+                Toast.makeText(this, "Use the demo Login ID and password shown below.",
+                        Toast.LENGTH_LONG).show();
+            }
+        });
+        LinearLayout.LayoutParams loginParams = new LinearLayout.LayoutParams(-1, dp(50));
+        loginParams.topMargin = dp(12);
+        formCard.addView(login, loginParams);
+        TextView demo = text("Demo login  ·  ID: admin  ·  Password: demo123", 12, MUTED, true);
+        demo.setGravity(Gravity.CENTER);
+        demo.setPadding(0, dp(14), 0, 0);
+        formCard.addView(demo);
+        TextView notice = text("Demo only — not for real patient data or secure access.", 11, MUTED, false);
+        notice.setGravity(Gravity.CENTER);
+        notice.setPadding(dp(24), dp(16), dp(24), 0);
+        LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(-1, -2);
+        cardParams.setMargins(dp(18), 0, dp(18), 0);
+        loginContent.addView(formCard, cardParams);
+        loginContent.addView(notice);
     }
 
     private void loadData() {
@@ -63,6 +144,27 @@ public class MainActivity extends Activity {
             moduleRecords.put(module, new ArrayList<>(saved == null || saved.isEmpty()
                     ? defaultModuleRecords(module) : saved));
         }
+        for (String type : new String[]{"IPD", "Emergency"}) {
+            Set<String> savedBeds = prefs.getStringSet("beds_" + type, null);
+            beds.put(type, new ArrayList<>(savedBeds == null || savedBeds.isEmpty()
+                    ? defaultBeds(type) : savedBeds));
+        }
+    }
+
+    private ArrayList<String> defaultBeds(String type) {
+        if ("IPD".equals(type)) {
+            return new ArrayList<>(Arrays.asList(
+                    "IPD-101|Noah Williams|General Ward",
+                    "IPD-102||General Ward",
+                    "IPD-103||General Ward",
+                    "IPD-104||General Ward",
+                    "ICU-01||ICU",
+                    "ICU-02||ICU"));
+        }
+        return new ArrayList<>(Arrays.asList(
+                "ER-01||Emergency",
+                "ER-02||Emergency",
+                "ER-03|ED-101|Emergency"));
     }
 
     private ArrayList<String> defaultPatients() {
@@ -112,6 +214,10 @@ public class MainActivity extends Activity {
             editor.putStringSet("module_" + entry.getKey(),
                     new java.util.HashSet<>(entry.getValue()));
         }
+        for (Map.Entry<String, List<String>> entry : beds.entrySet()) {
+            editor.putStringSet("beds_" + entry.getKey(),
+                    new java.util.HashSet<>(entry.getValue()));
+        }
         editor.apply();
     }
 
@@ -121,14 +227,28 @@ public class MainActivity extends Activity {
         root.setBackgroundColor(PALE);
         setContentView(root);
 
+        if (!getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean("logged_in", false)) {
+            showLogin();
+            return;
+        }
+
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPadding(dp(20), dp(12), dp(20), dp(12));
         top.setBackgroundColor(Color.WHITE);
         top.addView(text("✚  hospi-amo", 20, TEAL, true), new LinearLayout.LayoutParams(0, dp(44), 1));
-        TextView initials = text("HA", 14, TEAL, true);
+        TextView initials = text("AD", 14, TEAL, true);
         initials.setGravity(Gravity.CENTER);
         initials.setBackground(circle(Color.rgb(219, 241, 241)));
+        initials.setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle("Sign out")
+                .setMessage("Sign out of the local demo account?")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Sign out", (dialog, which) -> {
+                    getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                            .putBoolean("logged_in", false).apply();
+                    render();
+                }).show());
         top.addView(initials, new LinearLayout.LayoutParams(dp(42), dp(42)));
         root.addView(top);
 
@@ -140,6 +260,7 @@ public class MainActivity extends Activity {
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
         if ("Dashboard".equals(currentPage)) showDashboard();
+        else if ("Beds".equals(currentPage)) showBeds();
         else if ("Modules".equals(currentPage)) showModules();
         else if ("Patients".equals(currentPage)) showPatients();
         else showAppointments();
@@ -147,15 +268,15 @@ public class MainActivity extends Activity {
         LinearLayout nav = new LinearLayout(this);
         nav.setBackgroundColor(Color.WHITE);
         nav.setElevation(dp(8));
-        String[] pages = {"Dashboard", "Modules", "Patients", "Appointments"};
-        String[] icons = {"⌂", "▦", "♙", "▤"};
+        String[] pages = {"Dashboard", "Beds", "Modules", "Patients", "Appointments"};
+        String[] icons = {"⌂", "▣", "▦", "♙", "▤"};
         for (int i = 0; i < pages.length; i++) {
             final String page = pages[i];
             LinearLayout item = new LinearLayout(this);
             item.setOrientation(LinearLayout.VERTICAL);
             item.setGravity(Gravity.CENTER);
             item.addView(text(icons[i], 20, page.equals(currentPage) ? TEAL : MUTED, true));
-            item.addView(text(page, 10, page.equals(currentPage) ? TEAL : MUTED, true));
+            item.addView(text(page, 9, page.equals(currentPage) ? TEAL : MUTED, true));
             item.setPadding(0, dp(8), 0, dp(8));
             item.setOnClickListener(v -> {
                 currentPage = page;
@@ -170,12 +291,25 @@ public class MainActivity extends Activity {
         addText("Good morning, Dr. Amol", 23, INK, true, 0, 4);
         addText("Hospital operations at a glance", 14, MUTED, false, 0, 18);
 
+        LinearLayout hospital = new LinearLayout(this);
+        hospital.setOrientation(LinearLayout.VERTICAL);
+        hospital.setPadding(dp(18), dp(16), dp(18), dp(16));
+        hospital.setBackground(round(Color.rgb(8, 77, 119), dp(18)));
+        hospital.addView(text("SELECT HOSPITAL", 11, Color.rgb(174, 231, 238), true));
+        hospital.addView(text("hospi-amo Medical Center", 19, Color.WHITE, true));
+        hospital.addView(text("Multi-department care  ·  Open 24/7", 12, Color.WHITE, false));
+        LinearLayout.LayoutParams hospitalParams = new LinearLayout.LayoutParams(-1, -2);
+        hospitalParams.bottomMargin = dp(16);
+        content.addView(hospital, hospitalParams);
+
         LinearLayout row1 = new LinearLayout(this);
         row1.setOrientation(LinearLayout.HORIZONTAL);
         row1.addView(statCard("OPD visits", "42", "Today", TEAL),
                 new LinearLayout.LayoutParams(0, dp(112), 1));
         row1.addView(space(), new LinearLayout.LayoutParams(dp(10), 1));
-        row1.addView(statCard("IPD beds", "18", "6 occupied", Color.rgb(44, 153, 111)),
+        row1.addView(statCard("IPD beds", String.valueOf(beds.get("IPD").size()),
+                countOccupied("IPD") + " occupied · " + countAvailable("IPD") + " available",
+                Color.rgb(44, 153, 111)),
                 new LinearLayout.LayoutParams(0, dp(112), 1));
         content.addView(row1);
 
@@ -189,11 +323,44 @@ public class MainActivity extends Activity {
                 new LinearLayout.LayoutParams(0, dp(112), 1));
         content.addView(row2);
 
+        sectionHeading("Quick access", "All modules", v -> {
+            currentPage = "Modules";
+            render();
+        });
+        LinearLayout quickRow1 = new LinearLayout(this);
+        quickRow1.addView(quickAccessCard("Patient registration", "＋", () -> {
+            currentPage = "Patients";
+            render();
+        }), new LinearLayout.LayoutParams(0, dp(96), 1));
+        quickRow1.addView(space(), new LinearLayout.LayoutParams(dp(10), 1));
+        quickRow1.addView(quickAccessCard("Bed management", "▣", () -> {
+            selectedBedType = "IPD";
+            currentPage = "Beds";
+            render();
+        }), new LinearLayout.LayoutParams(0, dp(96), 1));
+        content.addView(quickRow1);
+
+        LinearLayout quickRow2 = new LinearLayout();
+        quickRow2.setPadding(0, dp(10), 0, dp(18));
+        quickRow2.addView(quickAccessCard("Billing & insurance", "₹", () -> openModule("Billing")),
+                new LinearLayout.LayoutParams(0, dp(96), 1));
+        quickRow2.addView(space(), new LinearLayout.LayoutParams(dp(10), 1));
+        quickRow2.addView(quickAccessCard("Reports & analytics", "▥", () -> {
+            currentPage = "Modules";
+            render();
+        }), new LinearLayout.LayoutParams(0, dp(96), 1));
+        content.addView(quickRow2);
+
         sectionHeading("Department worklists", "View all", v -> {
             currentPage = "Modules";
             render();
         });
-        worklistCard("Emergency", "ED-101 · Triage");
+        worklistCard("Emergency beds", countOccupied("Emergency") + " occupied · "
+                + countAvailable("Emergency") + " available", () -> {
+            selectedBedType = "Emergency";
+            currentPage = "Beds";
+            render();
+        });
         worklistCard("Radiology", "3 CT/MRI investigations pending");
         worklistCard("Operation Theatre", "OT-1 · 11:30 AM");
         worklistCard("Pharmacy", "2 medicines below minimum stock");
@@ -203,6 +370,241 @@ public class MainActivity extends Activity {
             render();
         });
         for (int i = 0; i < Math.min(3, appointments.size()); i++) appointmentCard(appointments.get(i));
+    }
+
+    private View quickAccessCard(String title, String icon, Runnable action) {
+        LinearLayout card = card();
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setGravity(Gravity.CENTER);
+        card.addView(text(icon, 22, TEAL, true));
+        TextView label = text(title, 12, INK, true);
+        label.setGravity(Gravity.CENTER);
+        card.addView(label);
+        card.setOnClickListener(v -> action.run());
+        return card;
+    }
+
+    private void openModule(String module) {
+        currentPage = "Modules";
+        render();
+        showModule(module);
+    }
+
+    private void showBeds() {
+        content.removeAllViews();
+        pageHeader("Bed management", "Track IPD and Emergency bed availability");
+
+        LinearLayout tabs = new LinearLayout(this);
+        tabs.setOrientation(LinearLayout.HORIZONTAL);
+        tabs.setBackground(round(Color.rgb(224, 235, 243), dp(14)));
+        tabs.setPadding(dp(4), dp(4), dp(4), dp(4));
+        addBedTab(tabs, "IPD");
+        addBedTab(tabs, "Emergency");
+        LinearLayout.LayoutParams tabsParams = new LinearLayout.LayoutParams(-1, dp(48));
+        tabsParams.bottomMargin = dp(14);
+        content.addView(tabs, tabsParams);
+
+        int total = beds.get(selectedBedType).size();
+        int occupied = countOccupied(selectedBedType);
+        LinearLayout stats = new LinearLayout(this);
+        stats.setOrientation(LinearLayout.HORIZONTAL);
+        stats.addView(statCard("Total beds", String.valueOf(total), selectedBedType, TEAL),
+                new LinearLayout.LayoutParams(0, dp(108), 1));
+        stats.addView(space(), new LinearLayout.LayoutParams(dp(8), 1));
+        stats.addView(statCard("Available", String.valueOf(total - occupied),
+                "Ready for patient", Color.rgb(44, 153, 111)),
+                new LinearLayout.LayoutParams(0, dp(108), 1));
+        stats.addView(space(), new LinearLayout.LayoutParams(dp(8), 1));
+        stats.addView(statCard("Occupied", String.valueOf(occupied),
+                "Currently assigned", Color.rgb(218, 144, 48)),
+                new LinearLayout.LayoutParams(0, dp(108), 1));
+        LinearLayout.LayoutParams statsParams = new LinearLayout.LayoutParams(-1, -2);
+        statsParams.bottomMargin = dp(16);
+        content.addView(stats, statsParams);
+
+        primaryButton("+  Add " + selectedBedType + " bed", v -> showAddBedDialog());
+        sectionHeading(selectedBedType + " beds", "Refresh", v -> render());
+        List<String> list = beds.get(selectedBedType);
+        Collections.sort(list, (left, right) -> bedId(left).compareToIgnoreCase(bedId(right)));
+        for (int i = 0; i < list.size(); i++) bedCard(selectedBedType, i, list.get(i));
+        if (list.isEmpty()) emptyState("No beds added", "Add a bed to start assigning patients.");
+    }
+
+    private void addBedTab(LinearLayout tabs, String type) {
+        TextView tab = text(type, 14, selectedBedType.equals(type) ? Color.WHITE : MUTED, true);
+        tab.setGravity(Gravity.CENTER);
+        tab.setBackground(round(selectedBedType.equals(type) ? Color.rgb(8, 77, 119)
+                : Color.TRANSPARENT, dp(11)));
+        tab.setOnClickListener(v -> {
+            selectedBedType = type;
+            render();
+        });
+        tabs.addView(tab, new LinearLayout.LayoutParams(0, -1, 1));
+    }
+
+    private void bedCard(String type, int index, String record) {
+        String[] parts = record.split("\\|", -1);
+        String id = parts.length > 0 ? parts[0] : "Bed";
+        String patient = parts.length > 1 ? parts[1] : "";
+        String ward = parts.length > 2 ? parts[2] : type;
+        boolean occupied = !patient.trim().isEmpty();
+
+        LinearLayout card = card();
+        card.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout heading = new LinearLayout(this);
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        TextView icon = text("▣", 22, TEAL, true);
+        heading.addView(icon);
+        LinearLayout description = new LinearLayout(this);
+        description.setOrientation(LinearLayout.VERTICAL);
+        description.setPadding(dp(12), 0, 0, 0);
+        description.addView(text(id, 16, INK, true));
+        description.addView(text(ward, 12, MUTED, false));
+        heading.addView(description, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView status = text(occupied ? "OCCUPIED" : "AVAILABLE", 10,
+                occupied ? Color.rgb(186, 92, 48) : Color.rgb(36, 140, 101), true);
+        status.setPadding(dp(8), dp(6), dp(8), dp(6));
+        status.setBackground(round(occupied ? Color.rgb(255, 239, 226)
+                : Color.rgb(224, 245, 235), dp(10)));
+        heading.addView(status);
+        card.addView(heading);
+
+        TextView patientInfo = text(occupied ? "Patient  ·  " + patient : "Ready for patient admission",
+                13, occupied ? INK : MUTED, occupied);
+        patientInfo.setPadding(0, dp(12), 0, dp(8));
+        card.addView(patientInfo);
+
+        TextView action = text(occupied ? "Discharge patient" : "Assign patient",
+                13, TEAL, true);
+        action.setGravity(Gravity.CENTER);
+        action.setPadding(dp(10), dp(10), dp(10), dp(10));
+        action.setBackground(round(Color.rgb(232, 245, 248), dp(10)));
+        action.setOnClickListener(v -> {
+            if (occupied) dischargePatient(type, index, id, ward);
+            else showAssignBedDialog(type, index, id, ward);
+        });
+        card.addView(action);
+        addContentCard(card);
+    }
+
+    private void showAddBedDialog() {
+        LinearLayout form = form();
+        EditText id = field("Bed number (e.g. IPD-105 or ER-04)");
+        EditText ward = field("Ward or unit name");
+        form.addView(id);
+        form.addView(ward);
+        new AlertDialog.Builder(this).setTitle("Add " + selectedBedType + " bed")
+                .setView(form)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Add bed", (dialog, which) -> {
+                    String bedId = id.getText().toString().trim();
+                    if (bedId.isEmpty() || bedId.contains("|")) {
+                        Toast.makeText(this, "Enter a bed number without the | character",
+                                Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    for (String existing : beds.get(selectedBedType)) {
+                        if (bedId(existing).equalsIgnoreCase(bedId)) {
+                            Toast.makeText(this, "That bed number already exists", Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                    }
+                    String wardName = valueOrDefault(ward.getText().toString(), selectedBedType);
+                    if (wardName.contains("|")) {
+                        Toast.makeText(this, "Ward name cannot contain the | character",
+                                Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    beds.get(selectedBedType).add(bedId + "||" + wardName);
+                    saveData();
+                    render();
+                }).show();
+    }
+
+    private void showAssignBedDialog(String type, int index, String id, String ward) {
+        EditText patient = field("Patient name or patient ID");
+        new AlertDialog.Builder(this).setTitle("Assign " + id)
+                .setMessage("Enter the admitted patient's name or hospital ID.")
+                .setView(patient)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Assign bed", (dialog, which) -> {
+                    String name = patient.getText().toString().trim();
+                    if (name.isEmpty() || name.contains("|")) {
+                        Toast.makeText(this, "Enter a patient name or ID without the | character",
+                                Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    for (Map.Entry<String, List<String>> entry : beds.entrySet()) {
+                        for (String existing : entry.getValue()) {
+                            String[] parts = existing.split("\\|", -1);
+                            if (parts.length > 1 && parts[0].equals(id)) continue;
+                            if (parts.length > 1 && parts[1].equalsIgnoreCase(name)) {
+                                Toast.makeText(this, "This patient is already assigned to a bed.",
+                                        Toast.LENGTH_LONG).show();
+                                return;
+                            }
+                        }
+                    }
+                    beds.get(type).set(index, id + "|" + name + "|" + ward);
+                    updatePatientBedRecord(name, type, id);
+                    saveData();
+                    render();
+                }).show();
+    }
+
+    private void updatePatientBedRecord(String name, String type, String id) {
+        String details = type + " · Bed " + id;
+        for (int i = 0; i < patients.size(); i++) {
+            String[] fields = patients.get(i).split("\\|", -1);
+            if (fields[0].equalsIgnoreCase(name)) {
+                patients.set(i, fields[0] + "|" + type + "|" + details);
+                return;
+            }
+        }
+        patients.add(name + "|" + type + "|" + details);
+    }
+
+    private void dischargePatient(String type, int index, String id, String ward) {
+        new AlertDialog.Builder(this).setTitle("Discharge patient")
+                .setMessage("Mark " + id + " as available?")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Discharge", (dialog, which) -> {
+                    String record = beds.get(type).get(index);
+                    String[] fields = record.split("\\|", -1);
+                    if (fields.length > 1) {
+                        String patient = fields[1];
+                        for (int i = 0; i < patients.size(); i++) {
+                            String[] patientFields = patients.get(i).split("\\|", -1);
+                            if (patientFields[0].equalsIgnoreCase(patient)
+                                    && patientFields.length > 2
+                                    && (patientFields[2].contains("Bed " + id)
+                                    || patientFields[1].equals(type))) {
+                                patients.set(i, patientFields[0] + "|" + type + "|Discharged");
+                            }
+                        }
+                    }
+                    beds.get(type).set(index, id + "||" + ward);
+                    saveData();
+                    render();
+                }).show();
+    }
+
+    private int countOccupied(String type) {
+        int occupied = 0;
+        for (String bed : beds.get(type)) {
+            String[] parts = bed.split("\\|", -1);
+            if (parts.length > 1 && !parts[1].trim().isEmpty()) occupied++;
+        }
+        return occupied;
+    }
+
+    private int countAvailable(String type) {
+        return beds.get(type).size() - countOccupied(type);
+    }
+
+    private String bedId(String record) {
+        String[] parts = record.split("\\|", -1);
+        return parts.length == 0 ? record : parts[0];
     }
 
     private void showModules() {
@@ -353,11 +755,16 @@ public class MainActivity extends Activity {
     }
 
     private void worklistCard(String title, String detail) {
+        worklistCard(title, detail, null);
+    }
+
+    private void worklistCard(String title, String detail, Runnable action) {
         LinearLayout card = card();
         card.setGravity(Gravity.CENTER_VERTICAL);
         card.setOrientation(LinearLayout.VERTICAL);
         card.addView(text(title, 15, INK, true));
         card.addView(text(detail, 12, MUTED, false));
+        if (action != null) card.setOnClickListener(v -> action.run());
         addContentCard(card);
     }
 

@@ -7,6 +7,7 @@ A lightweight Android hospital-information-system demo built with native Java vi
 - Hospital dashboard with patient, appointment, bed, investigation, and staffing summaries
 - OPD registration and appointment scheduling
 - IPD admissions and bed management
+- Separate IPD and Emergency bed lists with available/occupied status, patient assignment, and discharge actions
 - HR and staff-directory overview
 - CT/MRI radiology worklists
 - Laboratory investigations and reports
@@ -18,6 +19,10 @@ A lightweight Android hospital-information-system demo built with native Java vi
 Demo patient and appointment data is stored locally on the device using Android
 SharedPreferences. This starter is not connected to a hospital backend and should
 not be used to store real patient health information.
+
+The local demo sign-in is `admin` / `demo123`. It is only a UI gate, not secure
+authentication. Bed and patient data are stored on the device and are not shared
+between users or hospital locations.
 
 ## Build
 
